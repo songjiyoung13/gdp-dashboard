@@ -1,151 +1,90 @@
 import streamlit as st
-import pandas as pd
-import math
-from pathlib import Path
 
-# Set the title and favicon that appear in the Browser's tab bar.
-st.set_page_config(
-    page_title='GDP dashboard',
-    page_icon=':earth_americas:', # This is an emoji shortcode. Could be a URL too.
-)
+st.set_page_config(page_title="KBO 성향 테스트", page_icon="⚾")
 
-# -----------------------------------------------------------------------------
-# Declare some useful functions.
+st.title("⚾ 나와 어울리는 KBO 구단은?")
+st.write("간단한 성향 테스트를 통해 당신의 야구 스타일과 찰떡궁합인 KBO 구단을 추천해드립니다!")
 
-@st.cache_data
-def get_gdp_data():
-    """Grab GDP data from a CSV file.
+# 질문 1~5
+st.subheader("📝 STEP 1. 성향 테스트")
 
-    This uses caching to avoid having to read the file every time. If we were
-    reading from an HTTP endpoint instead of a file, it's a good idea to set
-    a maximum age to the cache with the TTL argument: @st.cache_data(ttl='1d')
-    """
+q1 = st.radio("1. 야구장에서 나는 이런 스타일!", 
+              ["응원가 다 외움", "치맥이 최고", "조용히 관람", "분석하면서 봄"])
 
-    # Instead of a CSV on disk, you could read from an HTTP endpoint here too.
-    DATA_FILENAME = Path(__file__).parent/'data/gdp_data.csv'
-    raw_gdp_df = pd.read_csv(DATA_FILENAME)
+q2 = st.selectbox("2. 좋아하는 색은?", ["파랑", "빨강", "검정", "노랑", "초록"])
 
-    MIN_YEAR = 1960
-    MAX_YEAR = 2022
+q3 = st.slider("3. 나는 팀의 역사보다 분위기를 더 중시한다", 1, 5, 3)
 
-    # The data above has columns like:
-    # - Country Name
-    # - Country Code
-    # - [Stuff I don't care about]
-    # - GDP for 1960
-    # - GDP for 1961
-    # - GDP for 1962
-    # - ...
-    # - GDP for 2022
-    #
-    # ...but I want this instead:
-    # - Country Name
-    # - Country Code
-    # - Year
-    # - GDP
-    #
-    # So let's pivot all those year-columns into two: Year and GDP
-    gdp_df = raw_gdp_df.melt(
-        ['Country Code'],
-        [str(x) for x in range(MIN_YEAR, MAX_YEAR + 1)],
-        'Year',
-        'GDP',
-    )
+q4 = st.radio("4. 팀 선택 기준은?", 
+              ["선수 캐릭터", "팀의 팬문화", "성적과 우승 가능성", "지역 정체성"])
 
-    # Convert years from string to integers
-    gdp_df['Year'] = pd.to_numeric(gdp_df['Year'])
+q5 = st.radio("5. 기억에 남는 플레이는?", 
+              ["끝내기 홈런", "역전극", "노히트노런", "호수비"])
 
-    return gdp_df
+# 결과 로직 (간단한 예시)
+def get_team(q1, q2, q3, q4, q5):
+    if q1 == "응원가 다 외움" and q2 == "파랑":
+        return "삼성 라이온즈"
+    elif q2 == "빨강" and q4 == "팬문화":
+        return "SSG 랜더스"
+    elif q5 == "호수비" and q3 >= 4:
+        return "LG 트윈스"
+    elif q2 == "노랑":
+        return "한화 이글스"
+    elif q2 == "초록":
+        return "NC 다이노스"
+    else:
+        return "기아 타이거즈"
 
-gdp_df = get_gdp_data()
+# 팀 정보
+team_info = {
+    "삼성 라이온즈": {
+        "색": "파랑 💙",
+        "동물": "사자 🦁",
+        "선수": "이재현",
+        "설명": "전통 명문팀! 묵직한 역사와 팬덤을 가진 강팀입니다."
+    },
+    "SSG 랜더스": {
+        "색": "빨강 ❤️",
+        "동물": "제비 ✈️",
+        "선수": "하재훈",
+        "설명": "핫한 마케팅과 에너지 넘치는 응원 문화가 매력인 팀입니다."
+    },
+    "LG 트윈스": {
+        "색": "검정 ⚫ / 회색 ⚪",
+        "동물": "쌍둥이 👥",
+        "선수": "김현수",
+        "설명": "꾸준함과 신뢰의 팀! 서울 팬덤의 자부심이죠."
+    },
+    "한화 이글스": {
+        "색": "주황 🟧 / 노랑 🟨",
+        "동물": "독수리 🦅",
+        "선수": "문동주",
+        "설명": "역경 속의 충성도 갑 팬덤! 반전의 상징입니다."
+    },
+    "기아 타이거즈": {
+        "색": "빨강 ❤️",
+        "동물": "호랑이 🐯",
+        "선수": "나성범",
+        "설명": "우승 DNA를 가진 강팀! 뜨거운 승부욕이 특징입니다."
+    },
+    "NC 다이노스": {
+        "색": "초록 💚",
+        "동물": "공룡 🦖",
+        "선수": "박건우",
+        "설명": "새로운 감각과 전략으로 무장한 젊은 팀입니다."
+    }
+}
 
-# -----------------------------------------------------------------------------
-# Draw the actual page
+# 결과 출력
+if st.button("🔍 결과 보기"):
+    team = get_team(q1, q2, q3, q4, q5)
+    info = team_info[team]
 
-# Set the title that appears at the top of the page.
-'''
-# :earth_americas: GDP dashboard
-
-Browse GDP data from the [World Bank Open Data](https://data.worldbank.org/) website. As you'll
-notice, the data only goes to 2022 right now, and datapoints for certain years are often missing.
-But it's otherwise a great (and did I mention _free_?) source of data.
-'''
-
-# Add some spacing
-''
-''
-
-min_value = gdp_df['Year'].min()
-max_value = gdp_df['Year'].max()
-
-from_year, to_year = st.slider(
-    'Which years are you interested in?',
-    min_value=min_value,
-    max_value=max_value,
-    value=[min_value, max_value])
-
-countries = gdp_df['Country Code'].unique()
-
-if not len(countries):
-    st.warning("Select at least one country")
-
-selected_countries = st.multiselect(
-    'Which countries would you like to view?',
-    countries,
-    ['DEU', 'FRA', 'GBR', 'BRA', 'MEX', 'JPN'])
-
-''
-''
-''
-
-# Filter the data
-filtered_gdp_df = gdp_df[
-    (gdp_df['Country Code'].isin(selected_countries))
-    & (gdp_df['Year'] <= to_year)
-    & (from_year <= gdp_df['Year'])
-]
-
-st.header('GDP over time', divider='gray')
-
-''
-
-st.line_chart(
-    filtered_gdp_df,
-    x='Year',
-    y='GDP',
-    color='Country Code',
-)
-
-''
-''
-
-
-first_year = gdp_df[gdp_df['Year'] == from_year]
-last_year = gdp_df[gdp_df['Year'] == to_year]
-
-st.header(f'GDP in {to_year}', divider='gray')
-
-''
-
-cols = st.columns(4)
-
-for i, country in enumerate(selected_countries):
-    col = cols[i % len(cols)]
-
-    with col:
-        first_gdp = first_year[first_year['Country Code'] == country]['GDP'].iat[0] / 1000000000
-        last_gdp = last_year[last_year['Country Code'] == country]['GDP'].iat[0] / 1000000000
-
-        if math.isnan(first_gdp):
-            growth = 'n/a'
-            delta_color = 'off'
-        else:
-            growth = f'{last_gdp / first_gdp:,.2f}x'
-            delta_color = 'normal'
-
-        st.metric(
-            label=f'{country} GDP',
-            value=f'{last_gdp:,.0f}B',
-            delta=growth,
-            delta_color=delta_color
-        )
+    st.subheader(f"🏆 당신과 어울리는 팀은? **{team}**")
+    st.markdown(f"""
+    - **상징 색상**: {info['색']}  
+    - **상징 동물**: {info['동물']}  
+    - **대표 선수**: {info['선수']}  
+    - **팀 설명**: {info['설명']}
+    """)
